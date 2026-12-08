@@ -53,6 +53,10 @@ An LLM running on the Jetson (through [Ollama](https://ollama.com)) adds two fea
 1. **Incident reports.** Each alert becomes a short plain-English report.
 2. **Ask the alert log.** Questions like "What was the reason for the latest alert?" are answered from the alert log only. If the answer is not there, it says "Not in the alert log."
 
+In the dashboard, each alert has a **Write report** button, and an **Ask the alert log** box sits at the bottom. The sidebar lets you pick the LLM and shows whether Ollama is connected.
+
+![LLM incident reports in the dashboard](docs/images/dashboard_llm_reports.png)
+
 Safety rules:
 
 - The LLM never changes an alert level. The rule engine decides, and the LLM only writes about it.

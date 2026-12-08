@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from backend import store  # noqa: E402
+from backend.llm import MODELS, OllamaClient, answer_question, write_report  # noqa: E402
 from backend.detector import YoloDetector  # noqa: E402
 from backend.pipeline import IMG_EXT, SmokeWatch  # noqa: E402
 from backend.rules import Config, Level  # noqa: E402
@@ -105,6 +106,15 @@ def badge(level: Level, reason: str) -> str:
             f"<span style='font-size:15px;font-weight:400;margin-left:14px'>{reason}</span></div>")
 
 
+def ollama_ok() -> bool:
+    try:
+        import urllib.request
+        urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2)
+        return True
+    except Exception:
+        return False
+
+
 def fmt_time(t, is_sequence: bool) -> str:
     if t is None:
         return "none yet"
@@ -137,6 +147,14 @@ with st.sidebar:
                      help="Lower = alerts sooner, but more false alarms.")
 
     start = st.button("Start", type="primary", width="stretch")
+
+    st.header("3. AI assistant")
+    model = st.selectbox("LLM (runs on the Jetson)", MODELS,
+                         help="Writes incident reports and answers questions about alerts.")
+    if ollama_ok():
+        st.caption("Ollama: connected")
+    else:
+        st.caption("Ollama: not reachable, reports will use the template")
 
 status_box = st.empty()
 m1, m2, m3 = st.columns(3)
@@ -214,7 +232,9 @@ if clear.button("Clear log"):
     store.clear_alerts()
     st.rerun()
 
-alerts = store.list_alerts()[:10]
+reports = st.session_state.setdefault("reports", {})
+all_alerts = store.list_alerts()
+alerts = all_alerts[:10]
 if not alerts:
     st.info("No alerts yet.")
 for a in alerts:
@@ -229,3 +249,28 @@ for a in alerts:
     if c3.button("False alarm", key=f"f{a['id']}"):
         store.set_feedback(a["id"], "false_alarm")
         st.rerun()
+    if c3.button("Write report", key=f"r{a['id']}"):
+        with st.spinner(f"{model} is writing the report..."):
+            reports[a["id"]] = write_report(a, model, OllamaClient())
+    r = reports.get(a["id"])
+    if r:
+        c2.info(r["text"])
+        how = "written by " + r["model"] if r["source"] == "llm" else \
+            f"template used ({r['check']})"
+        c2.caption(f"Incident report, {how}, {r['seconds']} s")
+
+# ---------------- ask the alert log ----------------
+st.divider()
+st.subheader("Ask the alert log")
+st.caption("Answers come only from the alert log. If the answer is not there, it says so.")
+chat = st.session_state.setdefault("chat", [])
+with st.form("ask", clear_on_submit=True):
+    q = st.text_input("Question", placeholder="What was the reason for the latest alert?")
+    asked = st.form_submit_button("Ask")
+if asked and q.strip():
+    with st.spinner(f"{model} is reading the alert log..."):
+        chat.insert(0, (q.strip(), answer_question(q.strip(), all_alerts, model, OllamaClient())))
+for question, ans in chat[:5]:
+    st.markdown(f"**Q:** {question}")
+    st.markdown(f"**A:** {ans['text']}")
+    st.caption(f"{ans['model']}, {ans['seconds']} s")
