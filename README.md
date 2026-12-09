@@ -57,6 +57,10 @@ In the dashboard, each alert has a **Write report** button, and an **Ask the ale
 
 ![LLM incident reports in the dashboard](docs/images/dashboard_llm_reports.png)
 
+Asking the alert log a question. The answer (10 alerts) matches the real count:
+
+![Ask the alert log](docs/images/dashboard_llm_qa.png)
+
 Safety rules:
 
 - The LLM never changes an alert level. The rule engine decides, and the LLM only writes about it.
