@@ -81,10 +81,15 @@ Two 4-bit models on the same 8 alerts and 4 questions, on the Jetson:
 
 Notes: before Python did the counting, both models got "How many alerts?" wrong (7 and 5 instead of 8). Llama once replied with raw JSON instead of a sentence, and Qwen once wrote "grown" instead of "grew". Llama 3.2 3B is the default because it is faster.
 
+![LLM report time per alert](docs/images/llm_compare.png)
+
+*Time for each model to write each report on the Jetson. Dashed lines are the averages. Alert 12 is slower for both because it is the first call, when the model loads into memory.*
+
 Run the comparison (results go to `outputs/llm_compare.csv` and `outputs/llm_reports.md`):
 
 ```bash
 docker exec smokewatch python3 scripts/compare_llms.py --limit 8
+docker exec smokewatch python3 scripts/plot_llm.py
 ```
 
 ## How to run
@@ -123,7 +128,7 @@ docker exec ollama ollama pull qwen2.5:3b
 
 - `backend/` detection and alert rules; `backend/llm.py` reports and Q&A with the LLM
 - `frontend/app.py` the Streamlit dashboard
-- `scripts/` training, testing on image folders, making the GIF, and `compare_llms.py`
+- `scripts/` training, testing on image folders, making the GIF, and `compare_llms.py` and `plot_llm.py`
 - `tests/` unit tests (`docker exec smokewatch python3 -m pytest`)
 
 ## Data
